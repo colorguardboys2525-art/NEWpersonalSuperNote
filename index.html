@@ -227,6 +227,11 @@
       position: sticky; left: 0; z-index: 1;
       min-width: var(--item-min-width); width: var(--item-min-width); white-space: nowrap;
     }
+    .check-table td.col-item .item-index { color:#9ca3af; font-size:0.62rem; margin-right:3px; }
+    .check-table td.col-item .item-label {
+      display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      vertical-align:middle;
+    }
     /* 曜日データ */
     .check-table td.col-day {
       text-align: center; padding: 6px 2px;
@@ -247,6 +252,7 @@
       font-size: var(--sz-symbol); font-weight: 700;
       cursor: pointer; transition: all .1s;
       display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 2px rgba(0,0,0,.05);
     }
     .sym-btn:hover { border-color: #9ca3af; }
     .sym-btn.sel-o { background: var(--c-circle);   color: #fff; border-color: var(--c-circle);   transform: scale(1.1); }
@@ -298,6 +304,25 @@
     #overlay-exporting.show { display: flex; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    body.sheet-editing .check-table th.col-item,
+    body.sheet-editing .check-table td.col-item {
+      min-width: 84px; width: 84px;
+      padding: 6px 7px;
+      font-size: 0.62rem;
+      line-height: 1.15;
+    }
+    body.sheet-editing .check-table td.col-item .item-index { font-size: 0.55rem; margin-right: 2px; }
+    body.sheet-editing .check-table td.col-item .item-label { font-size: 0.62rem; }
+    body.sheet-editing .check-table td.col-day {
+      padding: 4px 1px;
+      vertical-align: middle;
+    }
+    body.sheet-editing .sym-btn {
+      width: 30px; height: 30px;
+      font-size: 1rem;
+      border-width: 1.5px;
+    }
+
     @media (max-width: 480px) {
       .home-wrap { padding: 16px 10px 24px; }
       .sheet-header { padding: 12px; }
@@ -308,6 +333,16 @@
       .check-table th.col-day { min-width: 54px; padding: 8px 3px; }
       .sym-btn { width: 30px; height: 30px; }
       textarea { min-height: 108px; }
+
+      body.sheet-editing .check-table th.col-item,
+      body.sheet-editing .check-table td.col-item {
+        min-width: 84px; width: 84px;
+        padding: 6px 6px;
+      }
+      body.sheet-editing .sym-btn {
+        width: 31px; height: 31px;
+        font-size: 1.02rem;
+      }
     }
   </style>
 </head>
@@ -783,9 +818,16 @@ function renderSheet() {
 }
 
 /* ── チェック表 ─────────────────────────────────────────── */
+function updateEditModeClass(s) {
+  const editing = !!s && !DAYS.some(d => s.confirmed?.[d.key]);
+  document.body.classList.toggle('sheet-editing', editing);
+}
+
 function renderTable(s, u) {
   const t  = THEMES[u.color_theme] || THEMES.blue;
   const wd = weekDates(s.week_start);
+  const editing = !DAYS.some(d => s.confirmed?.[d.key]);
+  updateEditModeClass(s);
 
   // ヘッダー
   const thead = $('check-thead');
@@ -810,7 +852,10 @@ function renderTable(s, u) {
     const tdItem = document.createElement('td');
     tdItem.className = 'col-item';
     tdItem.style.cssText = `border-right-color:${t.border};background:${bg};`;
-    tdItem.innerHTML = `<span style="color:#9ca3af;font-size:0.62rem;margin-right:2px;">${itemIdx+1}.</span>${esc(item.label)}`;
+    tdItem.innerHTML = `
+      <span class="item-index">${itemIdx+1}${editing ? '' : '.'}</span>
+      <span class="item-label">${esc(item.label)}</span>
+    `;
     tr.appendChild(tdItem);
 
     // 曜日ごと
