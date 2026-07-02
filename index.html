@@ -11,10 +11,30 @@
   
   <!-- Firebase SDK -->
   <script type="module">
-    const [{ checkFirebaseConnection, loadSheets, saveSheets }, { auth }] = await Promise.all([
-      import('./storage-manager.js'),
-      import('./firebase-config.js')
+    const tryImport = async (candidate) => {
+      try {
+        return await import(candidate);
+      } catch (error) {
+        console.warn(`Import failed for ${candidate}`, error);
+        return null;
+      }
+    };
+
+    const [storageModule, firebaseModule] = await Promise.all([
+      tryImport('./storage-manager.js'),
+      tryImport('./firebase-config.js')
     ]);
+
+    const storageExports = storageModule || await tryImport('./src/storage-manager.js');
+    const firebaseExports = firebaseModule || await tryImport('./src/firebase-config.js');
+
+    const { checkFirebaseConnection, loadSheets, saveSheets } = storageExports || {};
+    const { auth } = firebaseExports || {};
+
+    if (!auth || !checkFirebaseConnection || !loadSheets || !saveSheets) {
+      console.error('Firebase module initialization failed. Check GitHub Pages file paths.');
+    }
+
     const {
       GoogleAuthProvider,
       signInWithPopup,
